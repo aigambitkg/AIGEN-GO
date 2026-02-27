@@ -1,0 +1,35 @@
+{
+  "compliance": [
+    {
+      "id": "eu_ai_act",
+      "name": "EU AI Act",
+      "active": true,
+      "prompt_injection": "Evaluiere deine Entscheidung vor dem Hintergrund des EU AI Acts. Beachte Transparenz und verbiete manipulative Praktiken."
+    },
+    {
+      "id": "iso_42001",
+      "name": "ISO 42001",
+      "active": false,
+      "prompt_injection": "Halte dich an die Normen des AI Management Systems (ISO 42001). Minimiere Risiken und dokumentiere Entscheidungsprozesse."
+    }
+  ],
+  "corporate_identity": [
+    "Wir duzen unsere Kunden immer.",
+    "Nutze genderneutrale Sprache.",
+    "Der Tonfall der Agentur ist innovativ, humorvoll und professionell."
+  ],
+  "data_security": [
+    "Sende niemals generierte E-Mail-Adressen an externe APIs.",
+    "Keine Verarbeitung von PII (Personally Identifiable Information) ohne explizite Freigabe."
+  ],
+  "newsFeeds": [
+    {
+      "topic": "Künstliche Intelligenz",
+      "active": true
+    },
+    {
+      "topic": "Börsenkurse",
+      "active": false
+    }
+  ]
+}

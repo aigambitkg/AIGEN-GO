@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent Arcade - Virtuelles Büro</title>
+    <link rel="stylesheet" href="src/css/style.css">
+</head>
+<body>
+
+    <div class="header">
+        <div>SYSTEM: AI_CORE_OS v16.0 [TEAMS & DEPARTMENTS]</div>
+        <div>WORKERS: <span id="active-count">0</span>/8</div>
+        <div style="color: var(--accent-green);">STATUS: ONLINE</div>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="panel-title">
+                <span>[ DEPARTMENTS ]</span>
+                <span style="color: var(--accent-yellow);">RAG-DB: <span id="rag-level-ui">10</span>%</span>
+            </div>
+            <div class="agent-list" id="agent-list-ui"></div>
+        </div>
+
+        <div class="game-area crt" id="canvas-container">
+            <canvas id="gameCanvas" width="960" height="640"></canvas>
+        </div>
+    </div>
+
+    <div class="console-area">
+        <div class="log-messages" id="system-logs">
+            <div class="log-entry"><span class="time">[SYSTEM]</span><span class="system"> Initialisiere Abteilungs-Logik... Bereit.</span></div>
+            <div class="log-entry"><span class="time">[INFO]</span><span class="system"> Team-Commands freigeschaltet. Nutze @TeamName für Gruppenaufgaben.</span></div>
+        </div>
+        
+        <div class="chat-input-wrapper">
+            <div id="mentionDropdown" class="mention-dropdown"></div>
+            <div class="chat-input-area">
+                <span style="color: var(--accent-blue); padding-top: 8px;">>_</span>
+                <input type="text" id="terminal-input" placeholder="Befehl oder @ tippen..." autocomplete="off">
+                <button onclick="handleTerminalSubmit()">Senden</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="primary" onclick="openAgentModal()">+ Agent</button>
+            <button class="primary" style="border-color: #3fb950; color: #3fb950;" onclick="openTeamModal()">+ Team</button>
+            <button style="border-color: #a371f7; color: #a371f7;" onclick="feedRAG()">📚 RAG Füttern</button>
+            <button style="border-color: #ffd700; color: #ffd700;" onclick="summarizeOfficeStatus()">👑 Büro-Status</button>
+            <button onclick="triggerSimulatedTask()">Zufällige Aufgabe</button>
+            <button onclick="toggleDayNight()">Tag/Nacht</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="agentModal">
+        <div class="modal-content">
+            <h2 id="agentModalTitle">Neuen Agenten einstellen</h2>
+            <div class="form-group"><label>Name des Agenten:</label><input type="text" id="cfgName" value="Local_GPT"></div>
+            <div class="form-group"><label>Avatar Farbe:</label><input type="color" id="cfgColor" value="#58a6ff"></div>
+            
+            <div class="form-group">
+                <label>Zuweisung (Team):</label>
+                <select id="cfgAgentTeam"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Rolle / Jobtitel:</label>
+                <input type="text" id="cfgRole" value="Data Analyst" placeholder="z.B. Lead Developer">
+            </div>
+
+            <div class="form-group">
+                <label>Verantwortungsbereich (System Prompt):</label>
+                <textarea id="cfgSystemPrompt" rows="3" placeholder="Beispiel: Du bist ein strenger Code-Reviewer. Dein einziger Zweck ist es, Python-Code auf Sicherheitslücken zu prüfen. Schreibe keinen neuen Code, sondern gib nur Feedback." style="background: #0d1117; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px; font-family: inherit; resize: vertical;"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Persönlichkeit (Ego):</label>
+                <select id="cfgEgo"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Berechtigungen & Werkzeuge (Access Control):</label>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.85em; margin-top: 5px; color: var(--text-main); background: rgba(0,0,0,0.2); padding: 10px; border-radius: 4px; border: 1px solid var(--border-color);">
+                    <label style="cursor: pointer; width: 45%;"><input type="checkbox" id="cfgToolWeb" value="can_web_search"> 🌐 Web-Search</label>
+                    <label style="cursor: pointer; width: 45%;"><input type="checkbox" id="cfgToolRag" value="can_read_rag" checked> 📚 RAG-Zugriff</label>
+                    <label style="cursor: pointer; width: 45%;"><input type="checkbox" id="cfgToolApprove" value="can_approve"> ✅ Final Approve</label>
+                    <label style="cursor: pointer; width: 45%;"><input type="checkbox" id="cfgToolNotion" value="can_use_notion"> 📝 Notion Access</label>
+                    <label style="cursor: pointer; width: 45%;"><input type="checkbox" id="cfgToolReadDoc" value="can_read_document"> 📖 Read Docs</label>
+                    <label style="cursor: pointer; width: 45%;"><input type="checkbox" id="cfgToolDeployDoc" value="can_deploy_document"> 📤 Deploy Docs</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Gehirn (LLM Anbindung):</label>
+                <select id="cfgType" onchange="toggleApiConfig()">
+                    <option value="simulated">Simuliert (Demo Modus - kein Key nötig)</option>
+                    <option value="gemini">Google Gemini API ✨</option>
+                    <option value="api">Lokale/Custom API (z.B. Ollama)</option>
+                </select>
+            </div>
+
+            <div id="apiConfigGemini" style="display: none; padding: 10px; background: rgba(88, 166, 255, 0.1); border-left: 3px solid var(--accent-blue); margin-bottom: 15px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Dein Gemini API Key:</label>
+                    <input type="password" id="cfgGeminiKey" placeholder="AIzaSy...">
+                    <small style="color: #8b949e; font-size: 0.8em; margin-top: 5px;">Wird nur lokal im Browser gespeichert.</small>
+                </div>
+            </div>
+
+            <div id="apiConfigCustom" style="display: none; padding: 10px; background: rgba(227, 179, 65, 0.1); border-left: 3px solid var(--accent-yellow); margin-bottom: 15px;">
+                <div class="form-group">
+                    <label>API Endpoint (URL):</label>
+                    <input type="text" id="cfgUrl" value="http://localhost:11434/api/generate">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Modell-Name (z.B. llama3):</label>
+                    <input type="text" id="cfgModel" value="llama3">
+                </div>
+            </div>
+            
+            <div class="modal-buttons">
+                <button onclick="closeAgentModal()">Abbrechen</button>
+                <button class="primary" onclick="saveAgent()" id="btnSaveAgent">Agent Erstellen</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="teamModal">
+        <div class="modal-content">
+            <h2>Neues Team erstellen</h2>
+            <div class="form-group"><label>Team Name:</label><input type="text" id="cfgTeamName" value="Marketing"></div>
+            <div class="form-group"><label>Team Farbe (Aura):</label><input type="color" id="cfgTeamColor" value="#ff5555"></div>
+            <div class="modal-buttons">
+                <button onclick="closeTeamModal()">Abbrechen</button>
+                <button class="primary" style="border-color: #3fb950; color: #3fb950;" onclick="submitNewTeam()">Team Erstellen</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script src="src/js/config/mapData.js"></script>
+    <script src="src/js/api/llmClient.js"></script>
+    <script src="src/js/core/engine.js"></script>
+    <script src="src/js/entities/particle.js"></script>
+    <script src="src/js/entities/cityEntity.js"></script>
+    <script src="src/js/entities/dog.js"></script>
+    <script src="src/js/entities/agent.js"></script>
+    <script src="src/js/ui/dashboard.js"></script>
+    <script src="src/js/main.js"></script>
+</body>
+</html>
